@@ -22,7 +22,10 @@ export const HealthCheckResponse = zod.object({
 export const GetSettingsResponse = zod.object({
   "id": zod.number(),
   "dayRate": zod.number().describe('Daily rate in chosen currency'),
-  "currency": zod.enum(['EUR', 'USD', 'RON'])
+  "currency": zod.enum(['EUR', 'USD', 'RON']),
+  "rotationOnDays": zod.number().nullish().describe('Days on board per rotation cycle (e.g. 28 for 28\/28)'),
+  "rotationOffDays": zod.number().nullish().describe('Days off per rotation cycle (e.g. 28 for 28\/28)'),
+  "rotationStartDate": zod.string().nullish().describe('ISO date of the first day of the first \"on\" rotation')
 })
 
 
@@ -31,13 +34,19 @@ export const GetSettingsResponse = zod.object({
  */
 export const UpdateSettingsBody = zod.object({
   "dayRate": zod.number().optional(),
-  "currency": zod.enum(['EUR', 'USD', 'RON']).optional()
+  "currency": zod.enum(['EUR', 'USD', 'RON']).optional(),
+  "rotationOnDays": zod.number().nullish(),
+  "rotationOffDays": zod.number().nullish(),
+  "rotationStartDate": zod.string().nullish()
 })
 
 export const UpdateSettingsResponse = zod.object({
   "id": zod.number(),
   "dayRate": zod.number().describe('Daily rate in chosen currency'),
-  "currency": zod.enum(['EUR', 'USD', 'RON'])
+  "currency": zod.enum(['EUR', 'USD', 'RON']),
+  "rotationOnDays": zod.number().nullish().describe('Days on board per rotation cycle (e.g. 28 for 28\/28)'),
+  "rotationOffDays": zod.number().nullish().describe('Days off per rotation cycle (e.g. 28 for 28\/28)'),
+  "rotationStartDate": zod.string().nullish().describe('ISO date of the first day of the first \"on\" rotation')
 })
 
 

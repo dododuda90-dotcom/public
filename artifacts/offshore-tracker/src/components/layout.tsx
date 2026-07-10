@@ -1,15 +1,26 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Ship, Settings, Anchor } from "lucide-react";
+import { LayoutDashboard, Ship, Settings, Anchor, CalendarDays, Moon, Sun, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/hooks/use-theme";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { theme, setTheme } = useTheme();
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/shifts", label: "Logbook", icon: Ship },
+    { href: "/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
+
+  const cycleTheme = () => {
+    if (theme === 'dark') setTheme('light');
+    else if (theme === 'light') setTheme('auto');
+    else setTheme('dark');
+  };
+
+  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
 
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col md:flex-row">
@@ -37,10 +48,17 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-4 border-t border-sidebar-border mt-auto">
-          <div className="text-xs text-sidebar-foreground/40 font-mono text-center">
+        <div className="p-4 border-t border-sidebar-border mt-auto flex items-center justify-between">
+          <div className="text-xs text-sidebar-foreground/40 font-mono">
             v1.0.0
           </div>
+          <button 
+            onClick={cycleTheme}
+            className="p-2 rounded-md text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+            title={`Current theme: ${theme}. Click to change.`}
+          >
+            <ThemeIcon size={16} />
+          </button>
         </div>
       </aside>
       

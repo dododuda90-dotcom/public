@@ -23,6 +23,21 @@ export interface Settings {
   /** Daily rate in chosen currency */
   dayRate: number;
   currency: SettingsCurrency;
+  /**
+     * Days on board per rotation cycle (e.g. 28 for 28/28)
+     * @nullable
+     */
+  rotationOnDays?: number | null;
+  /**
+     * Days off per rotation cycle (e.g. 28 for 28/28)
+     * @nullable
+     */
+  rotationOffDays?: number | null;
+  /**
+     * ISO date of the first day of the first "on" rotation
+     * @nullable
+     */
+  rotationStartDate?: string | null;
 }
 
 export type SettingsInputCurrency = typeof SettingsInputCurrency[keyof typeof SettingsInputCurrency];
@@ -37,6 +52,12 @@ export const SettingsInputCurrency = {
 export interface SettingsInput {
   dayRate?: number;
   currency?: SettingsInputCurrency;
+  /** @nullable */
+  rotationOnDays?: number | null;
+  /** @nullable */
+  rotationOffDays?: number | null;
+  /** @nullable */
+  rotationStartDate?: string | null;
 }
 
 export type ShiftStatus = typeof ShiftStatus[keyof typeof ShiftStatus];

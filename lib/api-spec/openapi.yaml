@@ -274,6 +274,15 @@ components:
         currency:
           type: string
           enum: [EUR, USD, RON]
+        rotationOnDays:
+          type: ["integer", "null"]
+          description: Days on board per rotation cycle (e.g. 28 for 28/28)
+        rotationOffDays:
+          type: ["integer", "null"]
+          description: Days off per rotation cycle (e.g. 28 for 28/28)
+        rotationStartDate:
+          type: ["string", "null"]
+          description: ISO date of the first day of the first "on" rotation
 
     SettingsInput:
       type: object
@@ -283,6 +292,12 @@ components:
         currency:
           type: string
           enum: [EUR, USD, RON]
+        rotationOnDays:
+          type: ["integer", "null"]
+        rotationOffDays:
+          type: ["integer", "null"]
+        rotationStartDate:
+          type: ["string", "null"]
 
     Shift:
       type: object

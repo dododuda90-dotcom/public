@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
+import { useTheme } from '@/hooks/use-theme';
 
 import { AppLayout } from './components/layout';
 import Dashboard from './pages/dashboard';
@@ -10,6 +10,7 @@ import Shifts from './pages/shifts';
 import NewShift from './pages/shifts/new';
 import ShiftDetail from './pages/shifts/[id]';
 import Settings from './pages/settings';
+import Calendar from './pages/calendar';
 import NotFound from '@/pages/not-found';
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/shifts" component={Shifts} />
         <Route path="/shifts/new" component={NewShift} />
         <Route path="/shifts/:id" component={ShiftDetail} />
+        <Route path="/calendar" component={Calendar} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
@@ -30,10 +32,7 @@ function Router() {
 }
 
 function App() {
-  // Force dark mode to match the dense, nautical vibe
-  useEffect(() => {
-    document.documentElement.classList.add('dark');
-  }, []);
+  useTheme();
 
   return (
     <QueryClientProvider client={queryClient}>

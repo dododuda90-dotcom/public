@@ -10,4 +10,10 @@ import type { SettingsInputCurrency } from './settingsInputCurrency';
 export interface SettingsInput {
   dayRate?: number;
   currency?: SettingsInputCurrency;
+  /** @nullable */
+  rotationOnDays?: number | null;
+  /** @nullable */
+  rotationOffDays?: number | null;
+  /** @nullable */
+  rotationStartDate?: string | null;
 }

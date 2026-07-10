@@ -15,15 +15,22 @@ async function getOrCreateSettings() {
   return created;
 }
 
+function formatSettings(s: typeof settingsTable.$inferSelect) {
+  return {
+    id: s.id,
+    dayRate: parseFloat(s.dayRate),
+    currency: s.currency,
+    rotationOnDays: s.rotationOnDays ?? null,
+    rotationOffDays: s.rotationOffDays ?? null,
+    rotationStartDate: s.rotationStartDate ?? null,
+  };
+}
+
 // GET /settings
 router.get("/settings", async (req, res) => {
   try {
     const settings = await getOrCreateSettings();
-    res.json({
-      id: settings.id,
-      dayRate: parseFloat(settings.dayRate),
-      currency: settings.currency,
-    });
+    res.json(formatSettings(settings));
   } catch (err) {
     req.log.error({ err }, "Failed to get settings");
     res.status(500).json({ error: "Internal server error" });
@@ -40,9 +47,12 @@ router.put("/settings", async (req, res) => {
 
   try {
     const existing = await getOrCreateSettings();
-    const updates: Record<string, string> = {};
+    const updates: Record<string, unknown> = {};
     if (parsed.data.dayRate !== undefined) updates.dayRate = String(parsed.data.dayRate);
     if (parsed.data.currency !== undefined) updates.currency = parsed.data.currency;
+    if ("rotationOnDays" in parsed.data) updates.rotationOnDays = parsed.data.rotationOnDays ?? null;
+    if ("rotationOffDays" in parsed.data) updates.rotationOffDays = parsed.data.rotationOffDays ?? null;
+    if ("rotationStartDate" in parsed.data) updates.rotationStartDate = parsed.data.rotationStartDate ?? null;
 
     const [updated] = await db
       .update(settingsTable)
@@ -50,11 +60,7 @@ router.put("/settings", async (req, res) => {
       .where(eq(settingsTable.id, existing.id))
       .returning();
 
-    res.json({
-      id: updated.id,
-      dayRate: parseFloat(updated.dayRate),
-      currency: updated.currency,
-    });
+    res.json(formatSettings(updated));
   } catch (err) {
     req.log.error({ err }, "Failed to update settings");
     res.status(500).json({ error: "Internal server error" });
