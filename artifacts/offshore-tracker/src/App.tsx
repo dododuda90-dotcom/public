@@ -11,6 +11,7 @@ import NewShift from './pages/shifts/new';
 import ShiftDetail from './pages/shifts/[id]';
 import Settings from './pages/settings';
 import Calendar from './pages/calendar';
+import Earnings from './pages/earnings';
 import NotFound from '@/pages/not-found';
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ function Router() {
         <Route path="/shifts" component={Shifts} />
         <Route path="/shifts/new" component={NewShift} />
         <Route path="/shifts/:id" component={ShiftDetail} />
+        <Route path="/earnings" component={Earnings} />
         <Route path="/calendar" component={Calendar} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />

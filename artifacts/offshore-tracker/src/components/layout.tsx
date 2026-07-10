@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Ship, Settings, Anchor, CalendarDays, Moon, Sun, Monitor } from "lucide-react";
+import { LayoutDashboard, Ship, Settings, Anchor, CalendarDays, Moon, Sun, Monitor, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -10,6 +10,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/shifts", label: "Logbook", icon: Ship },
+    { href: "/earnings", label: "Earnings", icon: TrendingUp },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/settings", label: "Settings", icon: Settings },
   ];
