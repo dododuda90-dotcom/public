@@ -7,10 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plane, Calendar, Ship, Trash, Plus, Pencil, ArrowLeft, Loader2, MapPin } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Plane, Calendar, Ship, Trash, Plus, Pencil, ArrowLeft, Loader2, MapPin, Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+
+type EditFields = {
+  vesselName: string;
+  startDate: string;
+  endDate: string;
+  status: "planned" | "completed";
+  dayRate: string;
+  currency: string;
+  notes: string;
+};
 
 export default function ShiftDetail() {
   const [, params] = useRoute("/shifts/:id");
@@ -30,7 +41,29 @@ export default function ShiftDetail() {
   const [newTravelDate, setNewTravelDate] = useState("");
   const [newTravelDir, setNewTravelDir] = useState<"departure" | "arrival" | "transit">("departure");
   const [isEditing, setIsEditing] = useState(false);
-  const [editStatus, setEditStatus] = useState<"planned" | "completed">("planned");
+  const [editFields, setEditFields] = useState<EditFields>({
+    vesselName: "",
+    startDate: "",
+    endDate: "",
+    status: "planned",
+    dayRate: "",
+    currency: "EUR",
+    notes: "",
+  });
+
+  useEffect(() => {
+    if (shift) {
+      setEditFields({
+        vesselName: shift.vesselName,
+        startDate: shift.startDate,
+        endDate: shift.endDate,
+        status: shift.status as "planned" | "completed",
+        dayRate: String(shift.dayRate ?? ""),
+        currency: shift.currency ?? "EUR",
+        notes: shift.notes ?? "",
+      });
+    }
+  }, [shift]);
 
   if (shiftLoading || travelLoading) {
     return (
@@ -39,24 +72,51 @@ export default function ShiftDetail() {
       </div>
     );
   }
-  
+
   if (!shift) return <div className="text-center py-20 text-muted-foreground font-mono">Shift not found</div>;
 
-  const invalidateGlobalData = () => {
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: getGetShiftQueryKey(id) });
+    queryClient.invalidateQueries({ queryKey: getListShiftsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetEarningsSummaryQueryKey() });
   };
 
-  const handleUpdateStatus = () => {
-    updateShift.mutate({ id, data: { status: editStatus } }, {
+  const handleSaveEdit = () => {
+    const dayRateNum = parseFloat(editFields.dayRate);
+    updateShift.mutate({
+      id,
+      data: {
+        vesselName: editFields.vesselName,
+        startDate: editFields.startDate,
+        endDate: editFields.endDate,
+        status: editFields.status,
+        dayRate: isNaN(dayRateNum) ? null : dayRateNum,
+        currency: editFields.currency,
+        notes: editFields.notes || null,
+      }
+    }, {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: getGetShiftQueryKey(id) });
-        queryClient.invalidateQueries({ queryKey: getListShiftsQueryKey() });
-        invalidateGlobalData();
+        invalidateAll();
         setIsEditing(false);
-        toast({ title: "Status updated", description: `Rotation marked as ${editStatus}.` });
+        toast({ title: "Rotation updated", description: "All parameters saved." });
       }
     });
+  };
+
+  const handleCancelEdit = () => {
+    if (shift) {
+      setEditFields({
+        vesselName: shift.vesselName,
+        startDate: shift.startDate,
+        endDate: shift.endDate,
+        status: shift.status as "planned" | "completed",
+        dayRate: String(shift.dayRate ?? ""),
+        currency: shift.currency ?? "EUR",
+        notes: shift.notes ?? "",
+      });
+    }
+    setIsEditing(false);
   };
 
   const handleDelete = () => {
@@ -64,7 +124,8 @@ export default function ShiftDetail() {
       deleteShift.mutate({ id }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListShiftsQueryKey() });
-          invalidateGlobalData();
+          queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetEarningsSummaryQueryKey() });
           setLocation("/shifts");
           toast({ title: "Shift deleted", description: "The rotation has been removed from your logbook." });
         }
@@ -79,7 +140,7 @@ export default function ShiftDetail() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListTravelDaysQueryKey(id) });
         queryClient.invalidateQueries({ queryKey: getGetShiftQueryKey(id) });
-        invalidateGlobalData();
+        invalidateAll();
         setNewTravelDate("");
         toast({ title: "Travel added", description: "Itinerary updated. Earnings recalculated." });
       }
@@ -91,14 +152,21 @@ export default function ShiftDetail() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListTravelDaysQueryKey(id) });
         queryClient.invalidateQueries({ queryKey: getGetShiftQueryKey(id) });
-        invalidateGlobalData();
+        invalidateAll();
         toast({ title: "Travel removed", description: "Itinerary updated. Earnings recalculated." });
       }
     });
   };
 
+  const field = (key: keyof EditFields) => ({
+    value: editFields[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setEditFields(prev => ({ ...prev, [key]: e.target.value })),
+  });
+
   return (
     <div className="space-y-8 max-w-5xl mx-auto animate-in fade-in duration-300">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center gap-4 border-b border-border pb-6">
         <div className="flex items-center gap-4 flex-1">
           <Button variant="outline" onClick={() => setLocation("/shifts")} size="icon" className="h-10 w-10 shrink-0 border-border">
@@ -109,81 +177,162 @@ export default function ShiftDetail() {
               <Ship className="text-primary w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-3xl font-serif font-bold text-foreground leading-tight">{shift.vesselName}</h1>
+              {isEditing ? (
+                <Input
+                  className="h-9 text-xl font-serif font-bold w-64"
+                  {...field("vesselName")}
+                  placeholder="Vessel name"
+                />
+              ) : (
+                <h1 className="text-3xl font-serif font-bold text-foreground leading-tight">{shift.vesselName}</h1>
+              )}
               <p className="text-muted-foreground text-xs font-mono tracking-wider uppercase mt-1">Logbook Entry #{shift.id}</p>
             </div>
           </div>
         </div>
-        
+
         <div className="flex gap-3">
           {isEditing ? (
-            <div className="flex gap-2 bg-secondary/50 p-1.5 rounded-md border border-border">
-              <Select value={editStatus} onValueChange={(v: any) => setEditStatus(v)}>
-                <SelectTrigger className="w-[140px] h-9 font-mono text-xs uppercase tracking-wider"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="planned" className="font-mono text-xs">Planned</SelectItem>
-                  <SelectItem value="completed" className="font-mono text-xs">Completed</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button size="sm" onClick={handleUpdateStatus} disabled={updateShift.isPending} className="h-9 px-4 font-bold tracking-wide">Save</Button>
-              <Button size="sm" variant="ghost" onClick={() => setIsEditing(false)} className="h-9 px-3">Cancel</Button>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleSaveEdit} disabled={updateShift.isPending} className="h-9 px-5 font-bold tracking-wide gap-1.5">
+                <Check size={14} /> Save All
+              </Button>
+              <Button size="sm" variant="outline" onClick={handleCancelEdit} className="h-9 px-4 gap-1.5">
+                <X size={14} /> Cancel
+              </Button>
             </div>
           ) : (
-            <Badge 
-              variant={shift.status === 'completed' ? 'default' : 'secondary'} 
-              className="text-xs uppercase tracking-widest font-mono cursor-pointer hover:opacity-80 py-1.5 px-3 h-9" 
-              onClick={() => { setIsEditing(true); setEditStatus(shift.status); }}
-            >
-              {shift.status} <Pencil size={12} className="ml-2 opacity-50" />
-            </Badge>
+            <Button size="sm" variant="outline" onClick={() => setIsEditing(true)} className="h-9 px-4 gap-2 font-mono text-xs uppercase tracking-wide">
+              <Pencil size={14} /> Edit Rotation
+            </Button>
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2 space-y-8">
+
+          {/* Shift Parameters Card */}
           <Card className="bg-card shadow-md border-card-border overflow-hidden">
             <CardHeader className="bg-secondary/20 border-b border-border pb-4">
               <CardTitle className="font-serif text-xl flex items-center gap-2">
                 <Calendar size={18} className="text-primary" /> Shift Parameters
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-2 divide-x divide-border border-b border-border">
-                <div className="p-6">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Embark</p>
-                  <p className="font-mono text-lg font-medium">{formatDate(shift.startDate)}</p>
-                </div>
-                <div className="p-6">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Disembark</p>
-                  <p className="font-mono text-lg font-medium">{formatDate(shift.endDate)}</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-3 divide-x divide-border bg-card">
-                <div className="p-6 text-center">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Duration</p>
-                  <p className="font-mono font-bold text-3xl text-foreground">{shift.totalDays}<span className="text-sm font-normal text-muted-foreground ml-1">d</span></p>
-                </div>
-                <div className="p-6 text-center bg-primary/5">
-                  <p className="text-[10px] uppercase tracking-wider text-primary font-mono mb-2">On Board</p>
-                  <p className="font-mono font-bold text-3xl text-primary">{shift.workDays}<span className="text-sm font-normal opacity-70 ml-1">d</span></p>
-                </div>
-                <div className="p-6 text-center bg-secondary/30">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Transit</p>
-                  <p className="font-mono font-bold text-3xl text-foreground">{shift.travelDays}<span className="text-sm font-normal text-muted-foreground ml-1">d</span></p>
-                </div>
-              </div>
+            <CardContent className="p-6 space-y-6">
+              {isEditing ? (
+                <div className="space-y-5">
+                  {/* Dates */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Embark Date</Label>
+                      <Input type="date" className="h-11 font-mono" {...field("startDate")} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Disembark Date</Label>
+                      <Input type="date" className="h-11 font-mono" {...field("endDate")} />
+                    </div>
+                  </div>
 
-              {shift.notes && (
-                <div className="p-6 border-t border-border bg-secondary/10">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-3">Logbook Notes</p>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{shift.notes}</p>
+                  {/* Rate + Currency + Status */}
+                  <div className="grid grid-cols-3 gap-4 p-4 bg-secondary/20 rounded-lg border border-border">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Day Rate</Label>
+                      <Input type="number" step="0.01" className="h-11 font-mono text-lg" {...field("dayRate")} placeholder="e.g. 500" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Currency</Label>
+                      <Select value={editFields.currency} onValueChange={v => setEditFields(prev => ({ ...prev, currency: v }))}>
+                        <SelectTrigger className="h-11 font-mono"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="EUR" className="font-mono">EUR (€)</SelectItem>
+                          <SelectItem value="USD" className="font-mono">USD ($)</SelectItem>
+                          <SelectItem value="RON" className="font-mono">RON (lei)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Status</Label>
+                      <Select value={editFields.status} onValueChange={v => setEditFields(prev => ({ ...prev, status: v as "planned" | "completed" }))}>
+                        <SelectTrigger className="h-11 font-mono"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="planned" className="font-mono">Planned</SelectItem>
+                          <SelectItem value="completed" className="font-mono">Completed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Notes */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground">Logbook Notes</Label>
+                    <Textarea
+                      className="min-h-[100px] resize-none font-mono text-sm"
+                      placeholder="Any details about this rotation..."
+                      value={editFields.notes}
+                      onChange={e => setEditFields(prev => ({ ...prev, notes: e.target.value }))}
+                    />
+                  </div>
                 </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 divide-x divide-border border border-border rounded-lg overflow-hidden">
+                    <div className="p-5">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Embark</p>
+                      <p className="font-mono text-lg font-medium">{formatDate(shift.startDate)}</p>
+                    </div>
+                    <div className="p-5">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Disembark</p>
+                      <p className="font-mono text-lg font-medium">{formatDate(shift.endDate)}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 divide-x divide-border border border-border rounded-lg overflow-hidden">
+                    <div className="p-5 text-center">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Duration</p>
+                      <p className="font-mono font-bold text-3xl text-foreground">{shift.totalDays}<span className="text-sm font-normal text-muted-foreground ml-1">d</span></p>
+                    </div>
+                    <div className="p-5 text-center bg-primary/5">
+                      <p className="text-[10px] uppercase tracking-wider text-primary font-mono mb-2">On Board</p>
+                      <p className="font-mono font-bold text-3xl text-primary">{shift.workDays}<span className="text-sm font-normal opacity-70 ml-1">d</span></p>
+                    </div>
+                    <div className="p-5 text-center bg-secondary/30">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-2">Transit</p>
+                      <p className="font-mono font-bold text-3xl text-foreground">{shift.travelDays}<span className="text-sm font-normal text-muted-foreground ml-1">d</span></p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-6 p-4 bg-secondary/20 rounded-lg border border-border">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-1">Day Rate</p>
+                      <p className="font-mono font-bold text-lg">{formatCurrency(shift.dayRate || 0, shift.currency)}<span className="text-xs text-muted-foreground ml-1">/day</span></p>
+                    </div>
+                    <div className="w-px h-8 bg-border" />
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-1">Currency</p>
+                      <p className="font-mono font-bold text-lg">{shift.currency}</p>
+                    </div>
+                    <div className="w-px h-8 bg-border" />
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-1">Status</p>
+                      <Badge variant={shift.status === 'completed' ? 'default' : 'secondary'} className="text-[10px] uppercase tracking-widest font-mono">
+                        {shift.status}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {shift.notes && (
+                    <div className="p-5 border border-border rounded-lg bg-secondary/10">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono mb-3">Logbook Notes</p>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{shift.notes}</p>
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
 
+          {/* Travel / Itinerary Card */}
           <Card className="bg-card shadow-md border-card-border">
             <CardHeader className="border-b border-border pb-4">
               <div className="flex justify-between items-center">
@@ -239,6 +388,7 @@ export default function ShiftDetail() {
           </Card>
         </div>
 
+        {/* Right sidebar */}
         <div className="space-y-6">
           <Card className="bg-card shadow-lg border-primary/20 relative overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent pointer-events-none" />

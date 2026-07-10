@@ -141,7 +141,8 @@ export const UpdateShiftBody = zod.object({
   "endDate": zod.string().optional(),
   "status": zod.enum(['planned', 'completed']).optional(),
   "notes": zod.string().nullish(),
-  "dayRate": zod.number().nullish()
+  "dayRate": zod.number().nullish(),
+  "currency": zod.union([zod.literal('EUR'),zod.literal('USD'),zod.literal('RON'),zod.literal(null)]).nullish()
 })
 
 export const UpdateShiftResponse = zod.object({

@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useCreateShift, getListShiftsQueryKey } from "@workspace/api-client-react";
+import { useCreateShift, useGetSettings, getListShiftsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -10,13 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Ship } from "lucide-react";
+import { ArrowLeft, Ship, Wallet } from "lucide-react";
+import { useEffect } from "react";
 
 const shiftSchema = z.object({
   vesselName: z.string().min(1, "Vessel name is required"),
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().min(1, "End date is required"),
   status: z.enum(["planned", "completed"]),
+  dayRate: z.coerce.number().min(0, "Must be a positive number"),
+  currency: z.enum(["EUR", "USD", "RON"]),
   notes: z.string().optional(),
 });
 
@@ -24,6 +27,7 @@ export default function NewShift() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const createShift = useCreateShift();
+  const { data: settings } = useGetSettings();
 
   const form = useForm<z.infer<typeof shiftSchema>>({
     resolver: zodResolver(shiftSchema),
@@ -32,12 +36,31 @@ export default function NewShift() {
       startDate: "",
       endDate: "",
       status: "planned",
+      dayRate: 0,
+      currency: "EUR",
       notes: "",
     },
   });
 
+  // Pre-fill rate and currency from global settings once loaded
+  useEffect(() => {
+    if (settings) {
+      form.setValue("dayRate", settings.dayRate);
+      form.setValue("currency", settings.currency as "EUR" | "USD" | "RON");
+    }
+  }, [settings, form]);
+
   const onSubmit = (data: z.infer<typeof shiftSchema>) => {
-    createShift.mutate({ data }, {
+    createShift.mutate({
+      data: {
+        vesselName: data.vesselName,
+        startDate: data.startDate,
+        endDate: data.endDate,
+        status: data.status,
+        dayRate: data.dayRate,
+        notes: data.notes,
+      }
+    }, {
       onSuccess: (res) => {
         queryClient.invalidateQueries({ queryKey: getListShiftsQueryKey() });
         setLocation(`/shifts/${res.id}`);
@@ -61,6 +84,8 @@ export default function NewShift() {
         <CardContent className="pt-8">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+
+              {/* Vessel */}
               <FormField
                 control={form.control}
                 name="vesselName"
@@ -75,6 +100,7 @@ export default function NewShift() {
                 )}
               />
 
+              {/* Dates */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 bg-secondary/20 rounded-lg border border-border">
                 <FormField
                   control={form.control}
@@ -100,35 +126,73 @@ export default function NewShift() {
                 />
               </div>
 
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs uppercase tracking-wider font-mono text-muted-foreground">Rotation Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11 font-mono">
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="planned">Planned (Upcoming)</SelectItem>
-                        <SelectItem value="completed">Completed (Historical)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Rate, Currency, Status */}
+              <div className="p-5 bg-secondary/20 rounded-lg border border-border space-y-4">
+                <p className="text-[10px] uppercase tracking-wider font-mono text-muted-foreground flex items-center gap-2">
+                  <Wallet size={12} className="text-primary" /> Compensation — overrides your default rate for this rotation
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="dayRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs uppercase tracking-wider font-mono text-muted-foreground">Day Rate</FormLabel>
+                        <FormControl><Input type="number" step="0.01" className="h-11 font-mono text-lg" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs uppercase tracking-wider font-mono text-muted-foreground">Currency</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-11 font-mono"><SelectValue /></SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="EUR" className="font-mono">EUR (€)</SelectItem>
+                            <SelectItem value="USD" className="font-mono">USD ($)</SelectItem>
+                            <SelectItem value="RON" className="font-mono">RON (lei)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs uppercase tracking-wider font-mono text-muted-foreground">Status</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-11 font-mono"><SelectValue /></SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="planned">Planned</SelectItem>
+                            <SelectItem value="completed">Completed</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
 
+              {/* Notes */}
               <FormField
                 control={form.control}
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs uppercase tracking-wider font-mono text-muted-foreground">Logbook Notes</FormLabel>
-                    <FormControl><Textarea placeholder="Any particular details..." className="min-h-[120px] resize-none" {...field} /></FormControl>
+                    <FormControl><Textarea placeholder="Any particular details about this rotation..." className="min-h-[100px] resize-none" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -30,7 +30,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="w-10 h-10 rounded bg-primary text-primary-foreground flex items-center justify-center shadow-md">
             <Anchor size={24} />
           </div>
-          <span className="font-serif font-bold text-xl tracking-wide uppercase text-sidebar-primary">Offshore</span>
+          <span className="font-serif font-bold text-base tracking-wide uppercase text-sidebar-primary leading-tight">Offshore Shift<br/>Tracker</span>
         </div>
         <nav className="flex-1 px-4 pb-6 space-y-2">
           {navItems.map((item) => {

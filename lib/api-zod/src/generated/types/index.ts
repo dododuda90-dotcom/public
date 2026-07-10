@@ -23,6 +23,7 @@ export * from './shiftInput';
 export * from './shiftInputStatus';
 export * from './shiftStatus';
 export * from './shiftUpdate';
+export * from './shiftUpdateCurrency';
 export * from './shiftUpdateStatus';
 export * from './travelDay';
 export * from './travelDayDirection';

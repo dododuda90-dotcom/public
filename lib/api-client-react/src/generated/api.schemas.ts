@@ -130,6 +130,18 @@ export const ShiftUpdateStatus = {
   completed: 'completed',
 } as const;
 
+/**
+ * @nullable
+ */
+export type ShiftUpdateCurrency = typeof ShiftUpdateCurrency[keyof typeof ShiftUpdateCurrency] | null;
+
+
+export const ShiftUpdateCurrency = {
+  EUR: 'EUR',
+  USD: 'USD',
+  RON: 'RON',
+} as const;
+
 export interface ShiftUpdate {
   vesselName?: string;
   startDate?: string;
@@ -139,6 +151,8 @@ export interface ShiftUpdate {
   notes?: string | null;
   /** @nullable */
   dayRate?: number | null;
+  /** @nullable */
+  currency?: ShiftUpdateCurrency;
 }
 
 export type TravelDayDirection = typeof TravelDayDirection[keyof typeof TravelDayDirection];

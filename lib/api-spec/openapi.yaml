@@ -374,6 +374,9 @@ components:
           type: ["string", "null"]
         dayRate:
           type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+          enum: ["EUR", "USD", "RON", null]
 
     TravelDay:
       type: object

@@ -189,6 +189,7 @@ router.patch("/shifts/:id", async (req, res) => {
     if (body.status !== undefined) updates.status = body.status;
     if (body.notes !== undefined) updates.notes = body.notes;
     if (body.dayRate !== undefined && body.dayRate !== null) updates.dayRate = String(body.dayRate);
+    if (body.currency !== undefined && body.currency !== null) updates.currency = body.currency;
 
     await db.update(shiftsTable).set(updates).where(eq(shiftsTable.id, paramsParsed.data.id));
 

@@ -5,6 +5,7 @@
  * Offshore Shift Tracker API
  * OpenAPI spec version: 0.1.0
  */
+import type { ShiftUpdateCurrency } from './shiftUpdateCurrency';
 import type { ShiftUpdateStatus } from './shiftUpdateStatus';
 
 export interface ShiftUpdate {
@@ -16,4 +17,6 @@ export interface ShiftUpdate {
   notes?: string | null;
   /** @nullable */
   dayRate?: number | null;
+  /** @nullable */
+  currency?: ShiftUpdateCurrency;
 }
