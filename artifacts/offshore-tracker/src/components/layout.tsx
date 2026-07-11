@@ -1,74 +1,129 @@
-import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Ship, Settings, Anchor, CalendarDays, Moon, Sun, Monitor, TrendingUp } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useTheme } from "@/hooks/use-theme";
+import { Link, useLocation } from 'wouter';
+import {
+  Anchor,
+  CalendarDays,
+  LayoutDashboard,
+  Settings,
+  Ship,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { PageTransition } from '@/components/page-transition';
+import { cn } from '@/lib/utils';
 
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/shifts', label: 'Logbook', icon: Ship },
+  { href: '/earnings', label: 'Earnings', icon: TrendingUp },
+  { href: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { href: '/settings', label: 'Settings', icon: Settings },
+];
+
+function isActive(location: string, href: string): boolean {
+  return href === '/' ? location === '/' : location === href || location.startsWith(`${href}/`);
+}
+
+/**
+ * App shell with an Apple-style navigation model: a sidebar on desktop, and a
+ * frosted top bar + bottom tab bar on mobile, all respecting the device safe
+ * areas. Page content animates on each route change.
+ */
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { theme, setTheme } = useTheme();
-
-  const navItems = [
-    { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/shifts", label: "Logbook", icon: Ship },
-    { href: "/earnings", label: "Earnings", icon: TrendingUp },
-    { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/settings", label: "Settings", icon: Settings },
-  ];
-
-  const cycleTheme = () => {
-    if (theme === 'dark') setTheme('light');
-    else if (theme === 'light') setTheme('auto');
-    else setTheme('dark');
-  };
-
-  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
 
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <aside className="w-full md:w-64 border-r border-border bg-sidebar flex flex-col">
-        <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 rounded bg-primary text-primary-foreground flex items-center justify-center shadow-md">
-            <Anchor size={24} />
+    <div className="min-h-[100dvh] bg-background text-foreground md:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-[100dvh] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+        <div className="flex items-center gap-3 px-6 py-6">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Anchor size={22} />
+          </span>
+          <div className="leading-tight">
+            <p className="text-[15px] font-bold tracking-tight">Offshore</p>
+            <p className="text-xs text-muted-foreground">Shift Tracker</p>
           </div>
-          <span className="font-serif font-bold text-base tracking-wide uppercase text-sidebar-primary leading-tight">Offshore Shift<br/>Tracker</span>
         </div>
-        <nav className="flex-1 px-4 pb-6 space-y-2">
-          {navItems.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+
+        <nav className="flex-1 space-y-1 px-3">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(location, item.href);
+            const Icon = item.icon;
             return (
-              <Link key={item.href} href={item.href} className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-md transition-colors text-sm font-medium",
-                isActive 
-                  ? "bg-primary text-primary-foreground shadow-sm" 
-                  : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent"
-              )}>
-                <item.icon size={18} />
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors',
+                  active
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <Icon size={20} />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="p-4 border-t border-sidebar-border mt-auto flex items-center justify-between">
-          <div className="text-xs text-sidebar-foreground/40 font-mono">
-            v1.0.0
-          </div>
-          <button 
-            onClick={cycleTheme}
-            className="p-2 rounded-md text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-            title={`Current theme: ${theme}. Click to change.`}
-          >
-            <ThemeIcon size={16} />
-          </button>
+
+        <div className="flex items-center justify-between border-t border-sidebar-border px-5 py-4">
+          <span className="text-xs text-muted-foreground">Appearance</span>
+          <ThemeToggle />
         </div>
       </aside>
-      
-      {/* Main Content */}
-      <main className="flex-1 p-6 md:p-10 overflow-y-auto bg-background/50">
-        <div className="max-w-5xl mx-auto h-full">
-          {children}
+
+      {/* Mobile top bar */}
+      <header className="pt-safe sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl md:hidden">
+        <div className="flex h-14 items-center justify-between px-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Anchor size={17} />
+            </span>
+            <span className="font-semibold tracking-tight">Offshore</span>
+          </div>
+          <ThemeToggle />
         </div>
-      </main>
+      </header>
+
+      {/* Main content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 pb-28 md:px-8 md:py-10 md:pb-10">
+          <PageTransition key={location}>{children}</PageTransition>
+        </main>
+      </div>
+
+      {/* Mobile bottom tab bar */}
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/85 backdrop-blur-xl md:hidden">
+        <div className="mx-auto flex max-w-lg items-stretch justify-around px-2">
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(location, item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex flex-1 flex-col items-center gap-0.5 px-1 pb-1.5 pt-2 text-[10px] font-medium transition-colors',
+                  active ? 'text-primary' : 'text-muted-foreground',
+                )}
+              >
+                <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -16,8 +16,8 @@ function applyTheme(theme: Theme) {
 
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    return (localStorage.getItem(STORAGE_KEY) as Theme) ?? 'dark';
+    if (typeof window === 'undefined') return 'auto';
+    return (localStorage.getItem(STORAGE_KEY) as Theme) ?? 'auto';
   });
 
   useEffect(() => {
